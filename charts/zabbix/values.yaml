@@ -101,7 +101,7 @@ zabbixServer:
         # If empty, it is going to be chosen based on the major release of the zabbix_server image and tagSuffix.
         tag: ""
         # -- The tag suffix used for the dbCreateUpgradeJob's image when not explicitly specifying a tag for the image. The tag name will be concatenated with major release of zabbix_server image if specified
-        tagSuffix: "20261107172746"
+        tagSuffix: "20261221162222"
         # -- Pull policy for the db initialization / upgrade job
         pullPolicy: IfNotPresent
         # -- Pull secrets for the db initialization / upgrade job
@@ -134,7 +134,7 @@ zabbixServer:
         # -- Repository where to get the image for the HA labels sidecar container
         repository: ghcr.io/zabbix-community/zabbix-server-ha-label-manager
         # -- Tag of the HA labels sidecar container image
-        tag: "20261107173134"
+        tag: "20261221153009"
         # -- Pull policy for the HA labels sidecar image
         pullPolicy: IfNotPresent
         # -- Pull secrets for the HA labels sidecar image
@@ -208,8 +208,8 @@ zabbixServer:
     clusterIP:
     # -- externalTrafficPolicy describes how nodes distribute service traffic they receive on one of the Service's "externally-facing" addresses
     # (NodePorts, ExternalIPs, and LoadBalancer IPs). "Local" to preserve sender's IP address. Please note that this might not work on multi-node clusters,
-    # depending on your network settings.
-    # externalTrafficPolicy: Local
+    # depending on your network settings. Only used with the Service types NodePort and LoadBalancer.
+    externalTrafficPolicy: ""
     # -- externalIPs is a list of IP addresses for which nodes in the cluster will also accept traffic for this service.
     # These IPs are not managed by Kubernetes.
     externalIPs: []
@@ -391,8 +391,8 @@ zabbixProxy:
     clusterIP:
     # -- externalTrafficPolicy describes how nodes distribute service traffic they receive on one of the Service's "externally-facing" addresses
     # (NodePorts, ExternalIPs, and LoadBalancer IPs). "Local" to preserve sender's IP address. Please note that this might not work on multi-node clusters,
-    # depending on your network settings.
-    # externalTrafficPolicy: Local
+    # depending on your network settings. Only used with the Service types NodePort and LoadBalancer.
+    externalTrafficPolicy: ""
     # -- externalIPs is a list of IP addresses for which nodes in the cluster will also accept traffic for this service.
     # These IPs are not managed by Kubernetes.
     externalIPs: []
@@ -517,13 +517,13 @@ zabbixAgent:
   # -- This variable is boolean (true or false) and enables or disables feature of passive checks. By default, value is true
   ZBX_PASSIVE_ALLOW: true
   # -- The variable is comma separated list of allowed Zabbix Server or proxy hosts for connections to Zabbix Agent container. Example: Server=127.0.0.1,192.168.1.0/24,::1,2001:db8::/32,zabbix.example.com
-  # ZBX_PASSIVESERVERS: ''
+  ZBX_PASSIVESERVERS: ""
   # -- This variable is boolean (true or false) and enables or disables feature of active checks
   ZBX_ACTIVE_ALLOW: false
   # -- The variable is comma separated list of allowed Zabbix Server or proxy hosts for connections to Zabbix Agent container. You may specify port.
-  # ZBX_ACTIVESERVERS: ''
+  ZBX_ACTIVESERVERS: ""
   # -- The variable is list of comma separated loadable Zabbix modules. It works with volume /var/lib/zabbix/modules.
-  # ZBX_LOADMODULE: dummy1.so,dummy2.so
+  ZBX_LOADMODULE: ""
   # -- The variable is used to specify debug level, from 0 to 5
   ZBX_DEBUGLEVEL: 3
   # -- The variable is used to specify timeout for processing checks. By default, value is 4.
@@ -540,8 +540,8 @@ zabbixAgent:
     clusterIP:
     # -- externalTrafficPolicy describes how nodes distribute service traffic they receive on one of the Service's "externally-facing" addresses
     # (NodePorts, ExternalIPs, and LoadBalancer IPs). "Local" to preserve sender's IP address. Please note that this might not work on multi-node clusters,
-    # depending on your network settings.
-    # externalTrafficPolicy: Local
+    # depending on your network settings. Only used with the Service types NodePort and LoadBalancer.
+    externalTrafficPolicy: ""
     # -- externalIPs is a list of IP addresses for which nodes in the cluster will also accept traffic for this service.
     # These IPs are not managed by Kubernetes.
     externalIPs: []
@@ -662,8 +662,8 @@ zabbixWeb:
     clusterIP:
     # -- externalTrafficPolicy describes how nodes distribute service traffic they receive on one of the Service's "externally-facing" addresses
     # (NodePorts, ExternalIPs, and LoadBalancer IPs). "Local" to preserve sender's IP address. Please note that this might not work on multi-node clusters,
-    # depending on your network settings.
-    # externalTrafficPolicy: Local
+    # depending on your network settings. Only used with the Service types NodePort and LoadBalancer.
+    externalTrafficPolicy: ""
     # -- externalIPs is a list of IP addresses for which nodes in the cluster will also accept traffic for this service.
     # These IPs are not managed by Kubernetes.
     externalIPs: []
@@ -720,30 +720,38 @@ zabbixWeb:
   # -- Security Context configurations. Reference: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
   securityContext: {}
   livenessProbe:
-    httpGet:
-      # -- Path of health check of application. Access logs are disabled for endpoint /ping. If needs Access logs, change for endpoint /
-      path: /ping
-      # -- Port number/alias name of the container
-      port: zabbix-web
-      # -- Scheme of health check of application
-      # If scheme field is set to HTTPS, the kubelet sends an HTTPS request skipping the certificate verification.
-      # Reference: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#http-probes
-      scheme: HTTP
+    # The newest Zabbix Web images of the 8.0 branch (e.g. alpine-8.0-latest) allow /ping only from localhost
+    # (zabbix/zabbix-docker#2007), so an httpGet probe of the kubelet gets HTTP 403 (issue #239). This probe runs
+    # curl inside the container and works with all the 8.0 images. nginx also listens on the port 8080 with HTTPS.
+    # exec is ignored when httpGet, tcpSocket or grpc is set, e.g. the health server (port 8081) of the newest
+    # images: ``{"httpGet": {"path": "/ping", "port": 8081}}``
+    exec:
+      # -- Command of the health check of the application. Access logs are disabled for the endpoint /ping
+      command:
+        - curl
+        - -fsS
+        - -o
+        - /dev/null
+        - http://127.0.0.1:8080/ping
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 6
     successThreshold: 1
   readinessProbe:
-    httpGet:
-      # -- Path of health check of application. Access logs are disabled for endpoint /ping. If needs Access logs, change for endpoint /
-      path: /ping
-      # -- Port number/alias name of the container
-      port: zabbix-web
-      # -- Scheme of health check of application
-      # If scheme field is set to HTTPS, the kubelet sends an HTTPS request skipping the certificate verification.
-      # Reference: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#http-probes
-      scheme: HTTP
+    # The newest Zabbix Web images of the 8.0 branch (e.g. alpine-8.0-latest) allow /ping only from localhost
+    # (zabbix/zabbix-docker#2007), so an httpGet probe of the kubelet gets HTTP 403 (issue #239). This probe runs
+    # curl inside the container and works with all the 8.0 images. nginx also listens on the port 8080 with HTTPS.
+    # exec is ignored when httpGet, tcpSocket or grpc is set, e.g. the health server (port 8081) of the newest
+    # images: ``{"httpGet": {"path": "/ping", "port": 8081}}``
+    exec:
+      # -- Command of the health check of the application. Access logs are disabled for the endpoint /ping
+      command:
+        - curl
+        - -fsS
+        - -o
+        - /dev/null
+        - http://127.0.0.1:8080/ping
     initialDelaySeconds: 5
     periodSeconds: 10
     timeoutSeconds: 5
@@ -859,8 +867,8 @@ zabbixJavaGateway:
     clusterIP:
     # -- externalTrafficPolicy describes how nodes distribute service traffic they receive on one of the Service's "externally-facing" addresses
     # (NodePorts, ExternalIPs, and LoadBalancer IPs). "Local" to preserve sender's IP address. Please note that this might not work on multi-node clusters,
-    # depending on your network settings.
-    # externalTrafficPolicy: Local
+    # depending on your network settings. Only used with the Service types NodePort and LoadBalancer.
+    externalTrafficPolicy: ""
     # -- externalIPs is a list of IP addresses for which nodes in the cluster will also accept traffic for this service.
     # These IPs are not managed by Kubernetes.
     externalIPs: []
@@ -979,8 +987,8 @@ zabbixBrowserMonitoring:
     clusterIP:
     # -- externalTrafficPolicy describes how nodes distribute service traffic they receive on one of the Service's "externally-facing" addresses
     # (NodePorts, ExternalIPs, and LoadBalancer IPs). "Local" to preserve sender's IP address. Please note that this might not work on multi-node clusters,
-    # depending on your network settings.
-    # externalTrafficPolicy: Local
+    # depending on your network settings. Only used with the Service types NodePort and LoadBalancer.
+    externalTrafficPolicy: ""
     # -- externalIPs is a list of IP addresses for which nodes in the cluster will also accept traffic for this service.
     # These IPs are not managed by Kubernetes.
     externalIPs: []
