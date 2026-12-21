@@ -157,7 +157,7 @@ make undeploy
 make external-db-delete external-db-create
 helm install zabbix . -n monitoring -f docs/example/kind/values-ha.yaml \
   --set zabbixImageTag=alpine-7.4-latest \
-  --set zabbixServer.zabbixServerHA.dbCreateUpgradeJob.image.tag=7.4-20261009150714 --wait
+  --set zabbixServer.zabbixServerHA.dbCreateUpgradeJob.image.tag=7.4-20261221162222 --wait
 
 make deploy VALUES_FILE=docs/example/kind/values-ha.yaml
 kubectl exec -n monitoring zabbix-external-db-0 -- psql -U zabbix -d zabbix -tAc "SELECT mandatory FROM dbversion"
