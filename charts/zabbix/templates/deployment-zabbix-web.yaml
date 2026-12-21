@@ -99,15 +99,15 @@ spec:
         {{- end }}
         {{- with .Values.zabbixWeb.livenessProbe }}
         livenessProbe:
-          {{- toYaml . | nindent 10 }}
+          {{- include "zabbix.web.probe" . | nindent 10 }}
         {{- end }}
         {{- with .Values.zabbixWeb.readinessProbe }}
         readinessProbe:
-          {{- toYaml . | nindent 10 }}
+          {{- include "zabbix.web.probe" . | nindent 10 }}
         {{- end }}
         {{- with .Values.zabbixWeb.startupProbe }}
         startupProbe:
-          {{- toYaml . | nindent 10 }}
+          {{- include "zabbix.web.probe" . | nindent 10 }}
         {{- end }}
       {{- with .Values.zabbixWeb.extraContainers }}
       {{- toYaml . | nindent 6 }}

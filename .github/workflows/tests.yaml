@@ -78,10 +78,10 @@ jobs:
             if [ "$1" = "$2" ]; then echo "OK: $1"; else echo "::error::expected '$2', got '$1'"; exit 1; fi
           }
           values_file="${RUNNER_TEMP}/numeric-tag-suffix.yaml"
-          printf 'zabbixServer:\n  zabbixServerHA:\n    dbCreateUpgradeJob:\n      image:\n        tagSuffix: 20261107172746\n' > "$values_file"
-          check "$(job_image --set zabbixImageTag=ubuntu-8.0.0 --set zabbixServer.zabbixServerHA.dbCreateUpgradeJob.image.tagSuffix=20261107172746)" "zabbix-server-create-upgrade-db:8.0-20261107172746"
-          check "$(job_image --set zabbixImageTag=ubuntu-8.0.0 -f "$values_file")" "zabbix-server-create-upgrade-db:8.0-20261107172746"
-          check "$(job_image --set zabbixImageTag=ubuntu-8.0.0 --set-string zabbixServer.zabbixServerHA.dbCreateUpgradeJob.image.tagSuffix=20261107172746)" "zabbix-server-create-upgrade-db:8.0-20261107172746"
+          printf 'zabbixServer:\n  zabbixServerHA:\n    dbCreateUpgradeJob:\n      image:\n        tagSuffix: 20261221162222\n' > "$values_file"
+          check "$(job_image --set zabbixImageTag=ubuntu-8.0.0 --set zabbixServer.zabbixServerHA.dbCreateUpgradeJob.image.tagSuffix=20261221162222)" "zabbix-server-create-upgrade-db:8.0-20261221162222"
+          check "$(job_image --set zabbixImageTag=ubuntu-8.0.0 -f "$values_file")" "zabbix-server-create-upgrade-db:8.0-20261221162222"
+          check "$(job_image --set zabbixImageTag=ubuntu-8.0.0 --set-string zabbixServer.zabbixServerHA.dbCreateUpgradeJob.image.tagSuffix=20261221162222)" "zabbix-server-create-upgrade-db:8.0-20261221162222"
 
 
   test_intdb_noha_noextsecret:

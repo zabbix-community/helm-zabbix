@@ -220,3 +220,16 @@ is appended to each node that has no port yet, including IPv6 addresses in brack
 {{- join ";" $nodes }}
 {{- end }}
 {{- end -}}
+
+{{/*
+Probe of Zabbix Web. The default probes use exec (issue #239). Helm merges the values of the user with the defaults,
+so an httpGet, tcpSocket or grpc probe set by the user would also keep the default exec, and Kubernetes accepts only
+one handler: exec is removed when another handler is set.
+*/}}
+{{- define "zabbix.web.probe" -}}
+{{- $probe := deepCopy . }}
+{{- if or $probe.httpGet $probe.tcpSocket $probe.grpc }}
+{{- $_ := unset $probe "exec" }}
+{{- end }}
+{{- toYaml $probe }}
+{{- end -}}
